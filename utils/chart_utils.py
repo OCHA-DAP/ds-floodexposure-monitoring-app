@@ -44,13 +44,12 @@ def create_timeseries_plot(df_seasonal, df_processed, peak_years):
         )
 
     # Highlight most recent date
-    date_max = df_processed.date.max()
-    date_1900 = date_max.replace(year=1900)
-    date_1900 = date_1900.timestamp() * 1000
-    date_formatted = date_max.strftime("%Y-%m-%d")
+    latest = df_processed.iloc[0]
+    plot_date = latest["eff_date"]
+    date_formatted = latest["date"].strftime("%Y-%m-%d")
 
     fig.add_vline(
-        x=date_1900,
+        x=plot_date.timestamp() * 1000,
         line_dash="dash",
         line_color=CHD_GREY,
         line_width=1,
@@ -97,7 +96,9 @@ def create_timeseries_plot(df_seasonal, df_processed, peak_years):
         gridcolor="#eeeeee",
         zeroline=False,
     )
-    fig.update_xaxes(range=["1900-01-01", "1900-12-31"])
+    fig.update_xaxes(
+        range=[f"{plot_date.year}-01-01", f"{plot_date.year}-12-31"]
+    )
 
     return fig
 
