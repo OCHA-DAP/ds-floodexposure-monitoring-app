@@ -57,22 +57,27 @@ def process_flood_data(df_exposure):
     # Calculate rolling averages
     df_exposure[val_col] = df_exposure["sum"].rolling(ROLLING_WINDOW).mean()
 
-    # Calculate seasonal averages
+    # Align by month and day in a leap year so February 29 has its own slot.
     df_exposure["date"] = pd.to_datetime(df_exposure["date"])
-    df_exposure["dayofyear"] = df_exposure["date"].dt.dayofyear
+    df_exposure["eff_date"] = pd.to_datetime(
+        {
+            "year": 2000,
+            "month": df_exposure["date"].dt.month,
+            "day": df_exposure["date"].dt.day,
+        }
+    )
+
+    # Calculate seasonal averages
     df_seasonal = (
         df_exposure[df_exposure["date"].dt.year < CUR_YEAR]
-        .groupby("dayofyear")[val_col]
+        .groupby("eff_date")[val_col]
         .median()
         .reset_index()
     )
-    df_seasonal["eff_date"] = pd.to_datetime(
-        df_seasonal["dayofyear"], format="%j"
-    )
 
-    # Filter data
-    today_dayofyear = df_exposure.iloc[-1]["dayofyear"]
-    df_to_today = df_exposure[df_exposure["dayofyear"] <= today_dayofyear]
+    # Compare peaks through the same calendar day in every year.
+    latest = df_exposure.iloc[-1]["eff_date"]
+    df_to_today = df_exposure[df_exposure["eff_date"] <= latest]
 
     # Calculate peaks
     df_peaks = (
@@ -81,9 +86,6 @@ def process_flood_data(df_exposure):
         .reset_index()
     )
 
-    df_exposure["eff_date"] = pd.to_datetime(
-        df_exposure["dayofyear"], format="%j"
-    )
     return df_exposure, df_seasonal, df_peaks
 
 
